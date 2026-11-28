@@ -8,6 +8,7 @@ Web para estimar cancelación de servicios de telefonía e internet con los par�
 2. Todo campo editado a mano queda protegido y marcado con un candado. **Al azar** puede volver a cambiar los campos automáticos, pero nunca los manuales.
 3. **Limpiar todo** vacía los campos, libera las protecciones y borra la predicción.
 4. Pulsa **Calcular predicción**. El total acumulado es opcional y se imputa si no está disponible.
+5. El selector **Español / English** cambia el idioma sin borrar valores, protecciones ni resultados. En inglés, los campos muestran los nombres originales del dataset y las opciones conservan sus valores originales.
 
 Los perfiles aleatorios son ficticios. El generador mantiene coherencia entre teléfono, líneas e internet y conserva los valores manuales incluso si son cero. Si los valores manuales se contradicen, muestra el problema y no los sustituye.
 
