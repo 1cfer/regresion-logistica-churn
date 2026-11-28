@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+tests/
+test-results/
+playwright-report/
+.git/
+*.ipynb
+*.zip
+dev.py

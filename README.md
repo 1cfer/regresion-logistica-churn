@@ -67,4 +67,3 @@ Se verifican la predicción de referencia del Colab, la imputación de importes 
 El formulario no envía nombres ni identificadores. La aplicación no guarda perfiles ni cuerpos de solicitudes. Las entradas se validan en el servidor y los errores no exponen trazas al usuario. El frontend está en `public/`; los `.joblib` están fuera de esa carpeta y de `dist`.
 
 El notebook y el CSV de entrenamiento no se incluyen en este repositorio. El imputador serializado conserva las observaciones numéricas que necesita para buscar vecinos.
-
