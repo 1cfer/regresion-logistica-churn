@@ -72,9 +72,10 @@ class PredictionTests(unittest.TestCase):
         self.assertEqual(status, 422)
 
     def test_no_artifacts_publicly_served(self):
-        with self.assertRaises(urllib.error.HTTPError) as context:
-            urllib.request.urlopen(BASE + "/artifacts/imputador_knn.joblib")
-        self.assertEqual(context.exception.code, 404)
+        for filename in ["imputador_knn.joblib", "model_runtime.json"]:
+            with self.assertRaises(urllib.error.HTTPError) as context:
+                urllib.request.urlopen(BASE + "/artifacts/" + filename)
+            self.assertEqual(context.exception.code, 404)
 
 
 if __name__ == "__main__":

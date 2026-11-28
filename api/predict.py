@@ -1,33 +1,18 @@
-"""Inference with the six original Colab artifacts. No fitting or data storage."""
-from functools import lru_cache
+"""Inference from a lightweight export of the original fitted artifacts."""
 from http.server import BaseHTTPRequestHandler
-from pathlib import Path
 import json
 import logging
 import math
 
-import joblib
 import numpy as np
-import pandas as pd
+from inference import load_runtime, score_client
 
-ARTIFACTS = Path(__file__).resolve().parent.parent / "artifacts"
 MAX_BODY = 16_384
 INTERNET_ADDONS = ["OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"]
 
 
-@lru_cache(maxsize=1)
 def load_artifacts():
-    names = {
-        "config": "configuracion", "encoder": "codificador_categoricas",
-        "target": "codificador_churn", "scaler": "escalador",
-        "imputer": "imputador_knn", "model": "modelo_logistico",
-    }
-    loaded = {key: joblib.load(ARTIFACTS / f"{name}.joblib") for key, name in names.items()}
-    config = loaded["config"]
-    assert config["orden_numerico"] == ["estandarizar", "imputar"]
-    assert list(loaded["model"].feature_names_in_) == config["columnas_modelo"]
-    return loaded
-
+    return load_runtime()
 
 class InputError(ValueError):
     def __init__(self, errors):
@@ -61,9 +46,9 @@ def validate(payload, artifacts):
             clean[name] = value
         except (TypeError, ValueError, OverflowError):
             errors[name] = "Escribe un número válido, sin valores negativos." if name != "tenure" else "Escribe una cantidad válida de meses completos."
-    for name, categories in zip(config["categoricas"], artifacts["encoder"].categories_):
+    for name, categories in artifacts["categories"].items():
         value = payload.get(name)
-        if isinstance(value, (list, dict, bool)) or value not in categories.tolist():
+        if isinstance(value, (list, dict, bool)) or value not in categories:
             errors[name] = "Selecciona una opción válida."
         else:
             clean[name] = value
@@ -78,38 +63,10 @@ def validate(payload, artifacts):
     return clean
 
 
-def prepare_frame(frame, artifacts):
-    """Same column ordering and transformations as preparar_cliente in Colab."""
-    cfg = artifacts["config"]
-    frame = frame[cfg["columnas_entrada"]].copy()
-    for name in cfg["numericas"]:
-        frame[name] = pd.to_numeric(frame[name], errors="coerce")
-    frame[cfg["numericas"]] = artifacts["scaler"].transform(frame[cfg["numericas"]])
-    frame[cfg["numericas"]] = artifacts["imputer"].transform(frame[cfg["numericas"]])
-    encoded = pd.DataFrame(
-        artifacts["encoder"].transform(frame[cfg["categoricas"]]),
-        columns=artifacts["encoder"].get_feature_names_out(cfg["categoricas"]),
-        index=frame.index,
-    )
-    return pd.concat([frame.drop(columns=cfg["categoricas"]), encoded], axis=1)[cfg["columnas_modelo"]]
-
-
 def predict_client(payload):
     artifacts = load_artifacts()
     clean = validate(payload, artifacts)
-    frame = prepare_frame(pd.DataFrame([clean]), artifacts)
-    model = artifacts["model"]
-    predicted = model.predict(frame)
-    label = artifacts["target"].inverse_transform(predicted)[0]
-    index = list(model.classes_).index(1)
-    probability = float(model.predict_proba(frame)[0, index])
-    return {
-        "prediction": str(label),
-        "churn_probability": probability,
-        "retention_probability": 1 - probability,
-        "model": "Regresión logística",
-        "imputed_total": bool(pd.isna(clean["TotalCharges"])),
-    }
+    return score_client(clean, artifacts)
 
 
 class handler(BaseHTTPRequestHandler):
